@@ -2,6 +2,7 @@
   "name": "@aquaminh/app-core",
   "version": "2.3.0",
   "description": "Shared infrastructure utilities for app-dev Next.js apps (formerly @gplc/store-core)",
+  "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
