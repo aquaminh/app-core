@@ -98,6 +98,16 @@ test('empty-string CRON_SECRET rejects the "Bearer " header', async () => {
   });
 });
 
+test('a CRON_SECRET of only blanks rejects the header made of the same blanks', async () => {
+  await withEnv({ CRON_SECRET: '   ', ...NO_QSTASH }, async () => {
+    const verify = await freshVerify();
+    for (const authorization of ['Bearer    ', 'Bearer ', 'Bearer']) {
+      const result = await verify(req({ authorization }));
+      assert.equal(result.authorized, false, JSON.stringify(authorization));
+    }
+  });
+});
+
 test('correct Bearer token authenticates', async () => {
   await withEnv({ CRON_SECRET: 'test-secret-value', ...NO_QSTASH }, async () => {
     const verify = await freshVerify();

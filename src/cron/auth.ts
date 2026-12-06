@@ -64,7 +64,9 @@ export async function verifyCronAuth(
   // Method 1: Bearer token (typically GET requests or manual calls).
   // Guard against an unset CRON_SECRET — without it, the literal header
   // "Bearer undefined" would authenticate on any deployment missing the env var.
-  const cronSecret = process.env.CRON_SECRET;
+  // A secret of only blanks is no secret: without the trim, `Bearer` followed by
+  // the same blanks would be accepted (review of 2.3.0, 2026-12-06).
+  const cronSecret = process.env.CRON_SECRET?.trim() ? process.env.CRON_SECRET : undefined;
   if (!cronSecret && !_warnedMissingSecret) {
     _warnedMissingSecret = true;
     // Misconfiguration, not an auth failure: name the env var so a deployment
