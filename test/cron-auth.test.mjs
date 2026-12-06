@@ -159,3 +159,26 @@ test('tampered QStash signature is rejected', async () => {
     }
   );
 });
+
+// The compare hashes both sides, so headers of any length are compared in
+// constant time and never short-circuit on length; results stay the same.
+test('Bearer headers shorter, longer or a prefix of the secret are rejected; the exact one passes', async () => {
+  const secret = 'length-check-cron-value';
+  await withEnv({ CRON_SECRET: secret, ...NO_QSTASH }, async () => {
+    const verify = await freshVerify();
+    for (const header of [
+      `Bearer ${secret.slice(0, -1)}`,
+      `Bearer ${secret}x`,
+      `Bearer ${secret}${'y'.repeat(500)}`,
+      'Bearer',
+      '',
+      `bearer ${secret}`,
+    ]) {
+      const result = await verify(req({ authorization: header }));
+      assert.equal(result.authorized, false, `header of length ${header.length}`);
+      assert.equal(result.method, 'none');
+    }
+    const ok = await verify(req({ authorization: `Bearer ${secret}` }));
+    assert.deepEqual(ok, { authorized: true, method: 'bearer' });
+  });
+});

@@ -1,8 +1,12 @@
 {
   "name": "@aquaminh/app-core",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Shared infrastructure utilities for app-dev Next.js apps (formerly @gplc/store-core)",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aquaminh/app-core.git"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -45,6 +49,21 @@
       "types": "./dist/mcp/index.d.ts",
       "require": "./dist/cjs/mcp/index.js",
       "default": "./dist/mcp/index.js"
+    },
+    "./form-guard": {
+      "types": "./dist/form-guard/index.d.ts",
+      "require": "./dist/cjs/form-guard/index.js",
+      "default": "./dist/form-guard/index.js"
+    },
+    "./form-guard/fields": {
+      "types": "./dist/form-guard/fields.d.ts",
+      "require": "./dist/cjs/form-guard/fields.js",
+      "default": "./dist/form-guard/fields.js"
+    },
+    "./client-ip": {
+      "types": "./dist/client-ip/index.d.ts",
+      "require": "./dist/cjs/client-ip/index.js",
+      "default": "./dist/client-ip/index.js"
     }
   },
   "scripts": {

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.paginate = exports.ConfirmUnavailableError = exports.hashArgs = exports.canonicalJson = exports.createConfirmGate = exports.McpTokenInputError = exports.createMcpTokens = exports.defineScopes = exports.extractBearer = exports.createPrismaClient = exports.verifyCronAuth = exports.createEmailClient = exports.createRateLimiters = exports.createCacheClient = exports.isEncryptionConfigured = exports.maskString = exports.decrypt = exports.encrypt = void 0;
+exports.clientIpHeaderFor = exports.clientIp = exports.readGuardFields = exports.STAMP_ENDPOINT = exports.TURNSTILE_FIELD = exports.STAMP_FIELD = exports.HONEYPOT_FIELD = exports.GUARD_MESSAGES = exports.expectedTurnstileHostnames = exports.hashLimitKey = exports.emailLimitKey = exports.validateFormPolicies = exports.createSqlCounterStore = exports.createFormGuard = exports.paginate = exports.ConfirmUnavailableError = exports.hashArgs = exports.canonicalJson = exports.createConfirmGate = exports.McpTokenInputError = exports.createMcpTokens = exports.defineScopes = exports.extractBearer = exports.createPrismaClient = exports.verifyCronAuth = exports.createEmailClient = exports.createRateLimiters = exports.createCacheClient = exports.isEncryptionConfigured = exports.maskString = exports.decrypt = exports.encrypt = void 0;
 var encryption_js_1 = require("./crypto/encryption.js");
 Object.defineProperty(exports, "encrypt", { enumerable: true, get: function () { return encryption_js_1.encrypt; } });
 Object.defineProperty(exports, "decrypt", { enumerable: true, get: function () { return encryption_js_1.decrypt; } });
@@ -26,3 +26,20 @@ Object.defineProperty(exports, "canonicalJson", { enumerable: true, get: functio
 Object.defineProperty(exports, "hashArgs", { enumerable: true, get: function () { return index_js_4.hashArgs; } });
 Object.defineProperty(exports, "ConfirmUnavailableError", { enumerable: true, get: function () { return index_js_4.ConfirmUnavailableError; } });
 Object.defineProperty(exports, "paginate", { enumerable: true, get: function () { return index_js_4.paginate; } });
+var index_js_5 = require("./form-guard/index.js");
+Object.defineProperty(exports, "createFormGuard", { enumerable: true, get: function () { return index_js_5.createFormGuard; } });
+Object.defineProperty(exports, "createSqlCounterStore", { enumerable: true, get: function () { return index_js_5.createSqlCounterStore; } });
+Object.defineProperty(exports, "validateFormPolicies", { enumerable: true, get: function () { return index_js_5.validateFormPolicies; } });
+Object.defineProperty(exports, "emailLimitKey", { enumerable: true, get: function () { return index_js_5.emailLimitKey; } });
+Object.defineProperty(exports, "hashLimitKey", { enumerable: true, get: function () { return index_js_5.hashLimitKey; } });
+Object.defineProperty(exports, "expectedTurnstileHostnames", { enumerable: true, get: function () { return index_js_5.expectedTurnstileHostnames; } });
+Object.defineProperty(exports, "GUARD_MESSAGES", { enumerable: true, get: function () { return index_js_5.GUARD_MESSAGES; } });
+var fields_js_1 = require("./form-guard/fields.js");
+Object.defineProperty(exports, "HONEYPOT_FIELD", { enumerable: true, get: function () { return fields_js_1.HONEYPOT_FIELD; } });
+Object.defineProperty(exports, "STAMP_FIELD", { enumerable: true, get: function () { return fields_js_1.STAMP_FIELD; } });
+Object.defineProperty(exports, "TURNSTILE_FIELD", { enumerable: true, get: function () { return fields_js_1.TURNSTILE_FIELD; } });
+Object.defineProperty(exports, "STAMP_ENDPOINT", { enumerable: true, get: function () { return fields_js_1.STAMP_ENDPOINT; } });
+Object.defineProperty(exports, "readGuardFields", { enumerable: true, get: function () { return fields_js_1.readGuardFields; } });
+var index_js_6 = require("./client-ip/index.js");
+Object.defineProperty(exports, "clientIp", { enumerable: true, get: function () { return index_js_6.clientIp; } });
+Object.defineProperty(exports, "clientIpHeaderFor", { enumerable: true, get: function () { return index_js_6.clientIpHeaderFor; } });

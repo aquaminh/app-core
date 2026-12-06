@@ -65,13 +65,16 @@ function getReceiver() {
     return _receiverPromise;
 }
 let _warnedMissingSecret = false;
-/** Constant-time string compare that never throws on length mismatch. */
+/**
+ * Constant-time string compare. Both sides are hashed with SHA-256 first, so
+ * the buffers always have the same length and the compare leaks neither the
+ * secret nor its length (a length check before timingSafeEqual returns early
+ * and tells a caller how long the secret is).
+ */
 function safeEqual(a, b) {
-    const bufA = Buffer.from(a);
-    const bufB = Buffer.from(b);
-    if (bufA.length !== bufB.length)
-        return false;
-    return (0, node_crypto_1.timingSafeEqual)(bufA, bufB);
+    const digestA = (0, node_crypto_1.createHash)('sha256').update(a).digest();
+    const digestB = (0, node_crypto_1.createHash)('sha256').update(b).digest();
+    return (0, node_crypto_1.timingSafeEqual)(digestA, digestB);
 }
 async function verifyCronAuth(request, body) {
     // Method 1: Bearer token (typically GET requests or manual calls).

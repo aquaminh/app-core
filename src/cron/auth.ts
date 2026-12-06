@@ -8,7 +8,7 @@
  * Reads CRON_SECRET, QSTASH_CURRENT_SIGNING_KEY, QSTASH_NEXT_SIGNING_KEY from env.
  */
 
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 
 export interface CronAuthResult {
   authorized: boolean;
@@ -45,12 +45,16 @@ function getReceiver(): Promise<ReceiverLike | null> {
 
 let _warnedMissingSecret = false;
 
-/** Constant-time string compare that never throws on length mismatch. */
+/**
+ * Constant-time string compare. Both sides are hashed with SHA-256 first, so
+ * the buffers always have the same length and the compare leaks neither the
+ * secret nor its length (a length check before timingSafeEqual returns early
+ * and tells a caller how long the secret is).
+ */
 function safeEqual(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  if (bufA.length !== bufB.length) return false;
-  return timingSafeEqual(bufA, bufB);
+  const digestA = createHash('sha256').update(a).digest();
+  const digestB = createHash('sha256').update(b).digest();
+  return timingSafeEqual(digestA, digestB);
 }
 
 export async function verifyCronAuth(
