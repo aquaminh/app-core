@@ -1,7 +1,8 @@
 export { encrypt, decrypt, maskString, isEncryptionConfigured } from './crypto/encryption.js';
 export { createCacheClient } from './cache/index.js';
+export type { CacheClientConfig, CacheClient, CacheRedisLike } from './cache/index.js';
 export { createRateLimiters } from './rate-limit/index.js';
-export type { RateLimitResponse } from './rate-limit/index.js';
+export type { RateLimitResponse, RateLimitOptions, RateLimiterDefinition, RateLimiterLike, } from './rate-limit/index.js';
 export { createEmailClient } from './email/client.js';
 export type { SendEmailOptions, EmailLogParams } from './email/client.js';
 export { verifyCronAuth } from './cron/auth.js';

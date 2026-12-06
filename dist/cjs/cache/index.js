@@ -61,12 +61,19 @@ const CLOCK_SKEW_GRACE_MS = 5_000;
  * @param config.keyPrefix - App-scoped prefix applied to every key.
  */
 function createCacheClient(config) {
-    const isRedisConfigured = !!process.env.UPSTASH_REDIS_REST_URL && !!process.env.UPSTASH_REDIS_REST_TOKEN;
+    const isRedisConfigured = !!config?.createRedis ||
+        (!!process.env.UPSTASH_REDIS_REST_URL && !!process.env.UPSTASH_REDIS_REST_TOKEN);
     const prefix = config?.keyPrefix ?? '';
     const k = (key) => prefix + key;
     // Lazy-import to keep @upstash/redis optional
     let redis = null;
     let redisDynamic = null;
+    // Every invalidation goes through a no-store client. A DEL or SCAN sent
+    // through the force-cache client has the same request body each time, so
+    // the transport cache described at Envelope can replay the first answer
+    // without the command reaching Redis: the second invalidation of a key
+    // would do nothing, and a replayed SCAN cursor would walk stale pages.
+    let redisNoStore = null;
     let initPromise = null;
     // Memoized so concurrent first calls share one import instead of the second
     // caller seeing a half-initialized state.
@@ -77,19 +84,19 @@ function createCacheClient(config) {
             // Dynamic import keeps @upstash/redis optional AND works in both dist
             // formats - the ESM build has no require(), the CJS build compiles this
             // to one.
-            const { Redis } = await Promise.resolve().then(() => __importStar(require('@upstash/redis')));
-            redis = new Redis({
-                url: process.env.UPSTASH_REDIS_REST_URL,
-                token: process.env.UPSTASH_REDIS_REST_TOKEN,
-                cache: 'force-cache',
-            });
-            if (config?.enableDynamicClient) {
-                redisDynamic = new Redis({
+            let create = config?.createRedis;
+            if (!create) {
+                const { Redis } = await Promise.resolve().then(() => __importStar(require('@upstash/redis')));
+                create = (fetchCache) => new Redis({
                     url: process.env.UPSTASH_REDIS_REST_URL,
                     token: process.env.UPSTASH_REDIS_REST_TOKEN,
-                    cache: 'no-store',
+                    cache: fetchCache,
                 });
             }
+            redis = create('force-cache');
+            redisNoStore = create('no-store');
+            if (config?.enableDynamicClient)
+                redisDynamic = redisNoStore;
         })();
         return initPromise;
     }
@@ -128,13 +135,25 @@ function createCacheClient(config) {
             return fetcher();
         return readThrough(redisDynamic, key, fetcher, ttlSeconds);
     }
+    // @upstash/redis keeps its read-your-writes token per client. Reads and
+    // invalidations are different clients, so hand the token over: on a
+    // database with read replicas the next read from this instance then waits
+    // for the replica to have seen the delete.
+    function shareSyncToken() {
+        if (!redis || !redisNoStore || redis === redisNoStore)
+            return;
+        const token = redisNoStore.readYourWritesSyncToken;
+        if (token)
+            redis.readYourWritesSyncToken = token;
+    }
     async function invalidateCache(key) {
         await init();
-        const client = redisDynamic ?? redis;
+        const client = redisNoStore;
         if (!client)
             return;
         try {
             await client.del(k(key));
+            shareSyncToken();
         }
         catch (error) {
             console.warn(`Cache invalidation error for key ${k(key)}:`, error);
@@ -142,14 +161,30 @@ function createCacheClient(config) {
     }
     async function invalidateCachePattern(pattern) {
         await init();
-        const client = redisDynamic ?? redis;
+        const client = redisNoStore;
         if (!client)
             return;
         try {
-            const keys = await client.keys(k(pattern));
-            if (keys.length > 0) {
-                await client.del(...keys);
+            // SCAN in pages, not KEYS: KEYS walks the whole keyspace in one blocking
+            // command (Redis docs: do not use it in application code), and on a
+            // database shared with another app that is every key of both. The page
+            // cap bounds the loop if a server never returns cursor 0.
+            let cursor = '0';
+            for (let page = 0; page < SCAN_MAX_PAGES; page++) {
+                const [next, keys] = await client.scan(cursor, {
+                    match: k(pattern),
+                    count: SCAN_PAGE_SIZE,
+                });
+                if (keys.length > 0)
+                    await client.del(...keys);
+                cursor = String(next);
+                if (cursor === '0') {
+                    shareSyncToken();
+                    return;
+                }
             }
+            shareSyncToken();
+            console.warn(`Cache pattern invalidation for ${k(pattern)} stopped after ${SCAN_MAX_PAGES} pages; keys may remain until their TTL`);
         }
         catch (error) {
             console.warn(`Cache pattern invalidation error for ${k(pattern)}:`, error);
@@ -165,3 +200,7 @@ function createCacheClient(config) {
     }
     return result;
 }
+// SCAN's COUNT is a hint for how many keys the server examines per call, so
+// one page can return fewer matches, or none, before the cursor comes back 0.
+const SCAN_PAGE_SIZE = 1000;
+const SCAN_MAX_PAGES = 1000;
